@@ -1,1 +1,37 @@
-This Python-based command-line tool is a real-time currency exchange monitoring application designed to fetch, parse, and compare financial data from live banking web services. Developed as part of a computer science curriculum, the script automates HTTP GET requests to interface directly with the public REST APIs of PrivatBank and Monobank, two of Ukraine's major financial institutions. The backend core engine safely processes JSON responses, mapping international ISO currency codes (such as 840 for USD, 978 for EUR, and 980 for UAH) and handling varying API data structures—including standard buy/sell rates and cross-currency exchange parameters. Once the payloads are successfully retrieved and normalized, the application utilizes programmatic string formatting to build a clean, structured matrix directly within the terminal. This layout manager displays side-by-side evaluations of purchasing and selling prices for both US Dollars and Euros up to four decimal places, allowing users to immediately spot market variance. By integrating external Python packages like requests and focusing on dynamic data parsing, error-resistant collection mapping, and clear user feedback, the project provides a foundational example of network communication and API integration in commercial-grade script development.
+# Bank Exchange Rate API Tracker 
+
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=flat-square&logo=python&logoColor=white)
+![Library](https://img.shields.io/badge/HTTP-requests-0052CC?style=flat-square)
+![Format](https://img.shields.io/badge/Data-REST_%7C_JSON-2ea44f?style=flat-square)
+
+A Python command-line utility (`dz_api.py`) that retrieves live foreign exchange rates (`USD` and `EUR` against `UAH`) from two major Ukrainian banking REST APIs — **PrivatBank** and **Monobank** — normalizes their heterogeneous JSON schemas, and renders a side-by-side comparison matrix in the terminal.
+
+---
+
+## Integrated API Endpoints
+
+| Bank | Endpoint URL | Schema Characteristics |
+| :--- | :--- | :--- |
+| **PrivatBank** | `https://api.privatbank.ua/p24api/pubinfo?json&exchange&coursid=5` | Returns string currency codes (`ccy`: `"USD"`, `"EUR"`) with string-encoded `buy` and `sale` values. |
+| **Monobank** | `https://api.monobank.ua/bank/currency` | Returns numeric **ISO 4217** currency codes (`currencyCodeA`, `currencyCodeB`) with `rateBuy`, `rateSell`, or fallback `rateCross`. |
+
+---
+
+## Data Normalization Logic
+
+* Filters PrivatBank records strictly for `USD` and `EUR`, casting rates to `float`.
+* Maps Monobank ISO 4217 pairs against Ukrainian Hryvnia (`currencyCodeB == 980`):
+  * `840` → `USD`
+  * `978` → `EUR`
+* Guards against missing `rateSell` / `rateBuy` fields by falling back to `rateCross`.
+* Validates that the Monobank response payload is a JSON `list` (handling rate-limit dictionary error payloads gracefully without crashing).
+* Formats all numerical output to 4 decimal places (`:.4f`) inside a fixed-width ASCII table.
+
+---
+
+## Setup & Run
+
+```bash
+pip install requests
+python year-1/python-basics/bank-api-tracker/dz_api.py
+```

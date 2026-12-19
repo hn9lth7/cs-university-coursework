@@ -1,7 +1,7 @@
 import java.io.*;
 import java.util.*;
 
-public class Battleship {
+public class BattleshipGame {
     static class Fleet {
         int rows, cols;
         char[][] orig;
@@ -97,28 +97,27 @@ public class Battleship {
 
          static List<Fleet> readFleets(String file) throws Exception {
              List<Fleet> list = new ArrayList<>();
-             BufferedReader br = new BufferedReader(new FileReader(file));
+             try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (line.trim().isEmpty()) continue;
 
-             String line;
-             while ((line = br.readLine()) != null) {
-                 if (line.trim().isEmpty()) continue;
+                    String[] p = line.trim().split("\\s+");
+                    int r = Integer.parseInt(p[0]);
+                    int c = Integer.parseInt(p[1]);
 
-                 String[] p = line.trim().split("\\s+");
-                 int r = Integer.parseInt(p[0]);
-                 int c = Integer.parseInt(p[1]);
+                    List<String> rows = new ArrayList<>();
+                    for (int i = 0; i < r; i++) {
+                        String row = br.readLine();
+                        if (row.length() > c) row = row.substring(0, c);
+                        rows.add(row);
+                    }
 
-                 List<String> rows = new ArrayList<>();
-                 for (int i = 0; i < r; i++) {
-                     String row = br.readLine();
-                     if (row.length() > c) row = row.substring(0, c);
-                     rows.add(row);
-                 }
+                    list.add(new Fleet(r, c, rows));
+                }
 
-                 list.add(new Fleet(r, c, rows));
-             }
-
-             br.close();
-             return list;
+            }
+            return list;
          }
 
          static Player find(List<Player> players, String name) {
@@ -175,115 +174,115 @@ public class Battleship {
              //    - quit                ->  завершити гру
 
              List<Fleet> fleets = readFleets("fleets.txt");
-             Scanner sc = new Scanner(System.in);
+             try (Scanner sc = new Scanner(System.in)) {
 
-             int n = Integer.parseInt(sc.nextLine().trim());
-             List<Player> players = new ArrayList<>();
+                int n = Integer.parseInt(sc.nextLine().trim());
+                List<Player> players = new ArrayList<>();
 
-             for (int i = 0; i < n; i++) {
-                 String name = sc.nextLine();
-                 int id = Integer.parseInt(sc.nextLine().trim());
-                 players.add(new Player(name, fleets.get(id - 1)));
-             }
+                for (int i = 0; i < n; i++) {
+                    String name = sc.nextLine();
+                    int id = Integer.parseInt(sc.nextLine().trim());
+                    players.add(new Player(name, fleets.get(id - 1)));
+                }
 
-             int cur = 0;
-             boolean over = false;
+                int cur = 0;
+                boolean over = false;
 
-             while (sc.hasNextLine()) {
-                 String cmd = sc.nextLine().trim();
+                while (sc.hasNextLine()) {
+                    String cmd = sc.nextLine().trim();
 
-                 if (cmd.equals("quit")) {
-                     if (!over) System.out.println("The game was not over yet");
-                     else System.out.println(winner(players) + " won the game!");
-                     break;
-                 }
+                    if (cmd.equals("quit")) {
+                        if (!over) System.out.println("The game was not over yet");
+                        else System.out.println(winner(players) + " won the game!");
+                        break;
+                    }
 
-                 if (!(cmd.equals("player") || cmd.equals("players") || cmd.equals("scores")
-                                            || cmd.startsWith("score ") || cmd.startsWith("fleet ")
-                                            || cmd.startsWith("shoot "))) {
-                     System.out.println("Invalid command");
-                     continue;
-                 }
+                    if (!(cmd.equals("player") || cmd.equals("players") || cmd.equals("scores")
+                                                || cmd.startsWith("score ") || cmd.startsWith("fleet ")
+                                                || cmd.startsWith("shoot "))) {
+                        System.out.println("Invalid command");
+                        continue;
+                    }
 
-                 Player current = players.get(cur);
+                    Player current = players.get(cur);
 
-                 if (cmd.equals("player")) {
-                     if (over) System.out.println("The game is over");
-                     else System.out.println("Next player: " + current.name);
-                 }
+                    if (cmd.equals("player")) {
+                        if (over) System.out.println("The game is over");
+                        else System.out.println("Next player: " + current.name);
+                    }
 
-                 else if (cmd.startsWith("score ")) {
-                     Player p = find(players, cmd.substring(6));
-                     System.out.println(p == null ? "Nonexistent player"
-                             : p.name + " has " + p.score + " points");
-                 }
+                    else if (cmd.startsWith("score ")) {
+                        Player p = find(players, cmd.substring(6));
+                        System.out.println(p == null ? "Nonexistent player"
+                                : p.name + " has " + p.score + " points");
+                    }
 
-                 else if (cmd.startsWith("fleet ")) {
-                     Player p = find(players, cmd.substring(6));
-                     if (p == null) System.out.println("Nonexistent player");
-                     else p.printGrid();
-                 }
+                    else if (cmd.startsWith("fleet ")) {
+                        Player p = find(players, cmd.substring(6));
+                        if (p == null) System.out.println("Nonexistent player");
+                        else p.printGrid();
+                    }
 
-                 else if (cmd.equals("scores")) {
-                     players.stream()
-                             .sorted((a, b) -> a.score == b.score ?
-                                     a.name.compareTo(b.name) : b.score - a.score)
-                             .forEach(p -> System.out.println(p.name + " has " + p.score + " points"));
-                 }
+                    else if (cmd.equals("scores")) {
+                        players.stream()
+                                .sorted((a, b) -> a.score == b.score ?
+                                        a.name.compareTo(b.name) : b.score - a.score)
+                                .forEach(p -> System.out.println(p.name + " has " + p.score + " points"));
+                    }
 
-                 else if (cmd.equals("players")) {
-                     for (Player p : players)
-                         if (!p.eliminated) System.out.println(p.name);
-                 }
+                    else if (cmd.equals("players")) {
+                        for (Player p : players)
+                            if (!p.eliminated) System.out.println(p.name);
+                    }
 
-                 else if (cmd.startsWith("shoot ")) {
-                     if (over) {
-                         System.out.println("The game is over");
-                         continue;
-                     }
+                    else if (cmd.startsWith("shoot ")) {
+                        if (over) {
+                            System.out.println("The game is over");
+                            continue;
+                        }
 
-                     String[] p = cmd.split("\\s+", 4);
+                        String[] p = cmd.split("\\s+", 4);
 
-                     if (p.length < 4) {
-                         System.out.println("Invalid command");
-                         continue;
-                     }
+                        if (p.length < 4) {
+                            System.out.println("Invalid command");
+                            continue;
+                        }
 
-                     int r = Integer.parseInt(p[1]);
-                     int c = Integer.parseInt(p[2]);
-                     String name = p[3];
+                        int r = Integer.parseInt(p[1]);
+                        int c = Integer.parseInt(p[2]);
+                        String name = p[3];
 
-                     if (name.equals(current.name)) {
-                         System.out.println("Self-inflicted shoot");
-                         continue;
-                     }
+                        if (name.equals(current.name)) {
+                            System.out.println("Self-inflicted shoot");
+                            continue;
+                        }
 
-                     Player target = find(players, name);
-                     if (target == null) {
-                         System.out.println("Nonexistent player");
-                         continue;
-                     }
-                     if (target.eliminated) {
-                         System.out.println("Eliminated player");
-                         continue;
-                     }
+                        Player target = find(players, name);
+                        if (target == null) {
+                            System.out.println("Nonexistent player");
+                            continue;
+                        }
+                        if (target.eliminated) {
+                            System.out.println("Eliminated player");
+                            continue;
+                        }
 
-                     if (r < 1 || r > target.fleet.rows || c < 1 || c > target.fleet.cols) {
-                         System.out.println("Invalid shoot");
-                         continue;
-                     }
+                        if (r < 1 || r > target.fleet.rows || c < 1 || c > target.fleet.cols) {
+                            System.out.println("Invalid shoot");
+                            continue;
+                        }
 
-                     int size = target.getShipSize(r - 1, c - 1);
-                     int res = target.shoot(r - 1, c - 1);
+                        int size = target.getShipSize(r - 1, c - 1);
+                        int res = target.shoot(r - 1, c - 1);
 
-                     if (res == 1) current.score += size * 100;
-                     if (res == 2) current.score -= size * 30;
+                        if (res == 1) current.score += size * 100;
+                        if (res == 2) current.score -= size * 30;
 
-                     if (alive(players) == 1) over = true;
-                     else cur = nextIdx(players, cur);
-                 }
-             }
-             sc.close();
+                        if (alive(players) == 1) over = true;
+                        else cur = nextIdx(players, cur);
+                    }
+                }
+            }
          }
     }
 }
